@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Video Downloader</title>
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2e38; --text:#f2f4f8; --muted:#8c93a3; --accent:#4f8cff; --accent2:#2f6bff; --err:#ff6b6b; --ok:#25d366; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height:100vh; padding:20px 16px calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:center; }
+  main { width:100%; max-width:560px; flex:1; }
+  .banner { width:100%; max-width:560px; margin:0 0 6px; padding:14px 18px; border-radius:16px; text-align:center; font-weight:800; font-size:22px; letter-spacing:.5px; color:#fff; background:linear-gradient(120deg,#ff3d77,#ff9a3c,#ffd23f,#2ee59d,#3da5ff,#9b5cff); background-size:300% 300%; animation:flow 6s ease infinite; text-shadow:0 1px 6px rgba(0,0,0,.35); }
+  @keyframes flow { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  h1 { font-size:26px; margin:12px 0 4px; }
+  h2 { font-size:15px; margin:26px 0 8px; color:var(--muted); font-weight:600; }
+  .sub { color:var(--muted); margin:0 0 18px; font-size:15px; }
+  .row { display:flex; gap:8px; }
+  input[type=url], input[type=search], input.plain { flex:1; min-width:0; width:100%; background:var(--card); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:14px; font-size:16px; outline:none; }
+  input:focus { border-color:var(--accent); }
+  button { font:inherit; cursor:pointer; border:0; border-radius:12px; color:var(--text); }
+  .side { background:var(--card); border:1px solid var(--line); padding:0 14px; }
+  .primary { width:100%; background:var(--accent2); color:#fff; font-weight:600; padding:15px; font-size:16px; margin-top:12px; }
+  .primary:disabled { opacity:.55; cursor:default; }
+  .wa { width:100%; background:var(--ok); color:#06210f; font-weight:600; padding:14px; margin-top:10px; }
+  .wa[hidden] { display:none; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px; margin-top:18px; }
+  .card[hidden] { display:none; }
+  .thumb { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:10px; background:#0b0d11; }
+  .title { font-weight:600; margin:10px 0 2px; line-height:1.3; }
+  .meta { color:var(--muted); font-size:13px; }
+  .fmt { margin-top:14px; font-size:13px; color:var(--muted); }
+  .chips { display:flex; gap:8px; margin-top:8px; }
+  .chip { flex:1; background:transparent; border:1px solid var(--line); padding:12px 0; }
+  .chip.on { border-color:var(--accent); background:rgba(79,140,255,.15); }
+  .badge { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:3px 10px; color:var(--muted); margin-top:10px; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:12px; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { background:transparent; border-radius:0; padding:8px 12px; font-size:13px; color:var(--muted); }
+  .seg button.on { background:rgba(79,140,255,.18); color:var(--text); }
+  #results { margin-top:12px; display:grid; gap:12px; }
+  #results.grid { grid-template-columns: 1fr 1fr; }
+  #results.list { grid-template-columns: 1fr; }
+  .item { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; cursor:pointer; text-align:left; padding:0; display:block; width:100%; }
+  .item img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#0b0d11; }
+  .item .t { padding:8px 10px 2px; font-size:13.5px; line-height:1.3; font-weight:600; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .item .m { padding:0 10px 10px; font-size:12px; color:var(--muted); }
+  #results.list .item { display:flex; }
+  #results.list .item img { width:42%; aspect-ratio:16/9; flex:none; }
+  #results.list .body { flex:1; min-width:0; padding-top:4px; }
+  #msg, #smsg { margin-top:12px; font-size:14px; min-height:18px; color:var(--muted); }
+  .err { color:var(--err) !important; }
+  details { margin-top:22px; color:var(--muted); font-size:13px; }
+  details input { margin-top:8px; padding:12px; font-size:15px; }
+  footer { margin-top:28px; text-align:center; color:var(--muted); font-size:12.5px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="banner">Arslan</div>
+<main>
+  <h1>Video Downloader</h1>
+  <p class="sub">Search for videos or paste a link, then save as MP4.</p>
+
+  <h2>Search</h2>
+  <div class="row">
+    <input id="q" type="search" placeholder="Search videos on YouTube..." autocomplete="off" enterkeyhint="search">
+    <button class="side" id="searchBtn" type="button">Search</button>
+  </div>
+  <div class="bar">
+    <div class="seg" id="sortSeg">
+      <button type="button" data-v="latest" class="on">Latest</button>
+      <button type="button" data-v="relevant">Top</button>
+    </div>
+    <div class="seg" id="viewSeg" aria-label="View type">
+      <button type="button" data-v="grid" class="on">Grid</button>
+      <button type="button" data-v="list">List</button>
+    </div>
+  </div>
+  <div id="smsg" role="status"></div>
+  <div id="results" class="grid"></div>
+
+  <h2>Or paste a link</h2>
+  <div class="row">
+    <input id="link" type="url" inputmode="url" placeholder="https://..." autocomplete="off">
+    <button class="side" id="pasteBtn" type="button">Paste</button>
+  </div>
+  <button class="primary" id="fetchBtn" type="button">Get video</button>
+
+  <div class="card" id="result" hidden>
+    <img class="thumb" id="thumb" alt="">
+    <div class="title" id="title"></div>
+    <div class="meta" id="meta"></div>
+    <div class="fmt">Format</div>
+    <span class="badge">MP4</span>
+    <div class="fmt">Quality</div>
+    <div class="chips" id="chips"></div>
+    <button class="primary" id="dlBtn" type="button">Download</button>
+    <button class="wa" id="waBtn" type="button" hidden>Share on WhatsApp</button>
+  </div>
+
+  <div id="msg" role="status"></div>
+
+  <details>
+    <summary>Server address (only if you opened this file directly)</summary>
+    <input id="server" class="plain" type="url" inputmode="url" placeholder="https://your-app.onrender.com" autocomplete="off">
+  </details>
+</main>
+
+<footer>Only download videos you own or have permission to save.</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+let current = { url:"", title:"video", res:720 };
+let lastFile = null;
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ""; } catch { return ""; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} }
+};
+$("server").value = store.get("vd_server");
+function base(){ const b = $("server").value.trim().replace(/\/+$/,""); store.set("vd_server", b); return b; }
+const NOSERVER = "No download server found. Open the app from your server address, or type the server address at the bottom.";
+async function api(path, opts){
+  let r;
+  try { r = await fetch(base() + path, opts); } catch { throw new Error(NOSERVER); }
+  const ct = r.headers.get("content-type") || "";
+  if(!r.ok && !ct.includes("json")) throw new Error(NOSERVER);
+  if(r.ok && ct.includes("text/html")) throw new Error(NOSERVER);
+  return r;
+}
+function say(text, isErr){ const m=$("msg"); m.textContent=text||""; m.className=isErr?"err":""; }
+function ssay(text, isErr){ const m=$("smsg"); m.textContent=text||""; m.className=isErr?"err":""; }
+const fmtTime = s => s ? Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0") : "";
+const fmtViews = n => !n ? "" : n>=1e6 ? (n/1e6).toFixed(1)+"M views" : n>=1e3 ? Math.round(n/1e3)+"K views" : n+" views";
+
+/* ---------- view + sort toggles ---------- */
+let view = store.get("vd_view") || "grid";
+let sort = store.get("vd_sort") || "latest";
+function setSeg(id, val){ [...$(id).children].forEach(b => b.classList.toggle("on", b.dataset.v===val)); }
+function applyView(){ $("results").className = view; setSeg("viewSeg", view); }
+applyView(); setSeg("sortSeg", sort);
+$("viewSeg").onclick = e => { const v=e.target.dataset.v; if(!v) return; view=v; store.set("vd_view",v); applyView(); };
+$("sortSeg").onclick = e => { const v=e.target.dataset.v; if(!v) return; sort=v; store.set("vd_sort",v); setSeg("sortSeg",v); if($("q").value.trim()) doSearch(); };
+
+/* ---------- search ---------- */
+async function doSearch(){
+  const q = $("q").value.trim();
+  if(!q){ ssay("Type something to search.", true); return; }
+  ssay("Searching..."); $("searchBtn").disabled = true; $("results").innerHTML = "";
+  try {
+    const r = await api("/api/search", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({q, sort}) });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || "Search failed.");
+    if(!d.results.length){ ssay("No videos found."); }
+    else ssay(d.results.length + " videos. Tap one to download.");
+    d.results.forEach(v => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "item";
+      const img = document.createElement("img"); img.src = v.thumbnail; img.alt = ""; img.loading = "lazy";
+      const body = document.createElement("div"); body.className = "body";
+      const t = document.createElement("div"); t.className = "t"; t.textContent = v.title;
+      const m = document.createElement("div"); m.className = "m";
+      m.textContent = [v.channel, fmtTime(v.duration), fmtViews(v.views)].filter(Boolean).join(" · ");
+      body.append(t, m); b.append(img, body);
+      b.onclick = () => { $("link").value = v.url; window.scrollTo({top:0, behavior:"smooth"}); getInfo(); };
+      $("results").appendChild(b);
+    });
+  } catch(e){ ssay(e.message, true); }
+  $("searchBtn").disabled = false;
+}
+$("searchBtn").onclick = doSearch;
+$("q").addEventListener("keydown", e => { if(e.key==="Enter") doSearch(); });
+
+/* ---------- link -> info ---------- */
+$("pasteBtn").onclick = async () => {
+  try { $("link").value = await navigator.clipboard.readText(); }
+  catch { say("Long-press the box and choose Paste.", true); }
+};
+async function getInfo(){
+  const url = $("link").value.trim();
+  if(!url){ say("Paste a link first.", true); return; }
+  say("Reading link..."); $("fetchBtn").disabled = true; $("result").hidden = true; $("waBtn").hidden = true; lastFile = null;
+  try {
+    const r = await api("/api/info", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({url}) });
+    const d = await r.json();
+    if(!r.ok) throw new Error(d.error || "Something went wrong.");
+    current = { url, title:d.title, res:d.resolutions[d.resolutions.length-1] };
+    $("thumb").src = d.thumbnail || ""; $("thumb").style.display = d.thumbnail ? "block" : "none";
+    $("title").textContent = d.title;
+    $("meta").textContent = [d.uploader, fmtTime(d.duration)].filter(Boolean).join(" · ");
+    const chips = $("chips"); chips.innerHTML = "";
+    d.resolutions.forEach(h => {
+      const b = document.createElement("button");
+      b.type="button"; b.className = "chip" + (h===current.res ? " on" : ""); b.textContent = h + "p";
+      b.onclick = () => { current.res = h; [...chips.children].forEach(c => c.classList.toggle("on", c===b)); };
+      chips.appendChild(b);
+    });
+    $("result").hidden = false; say("");
+  } catch(e){ say(e.message, true); }
+  $("fetchBtn").disabled = false;
+}
+$("fetchBtn").onclick = getInfo;
+
+/* ---------- download ---------- */
+$("dlBtn").onclick = async () => {
+  const btn = $("dlBtn"); btn.disabled = true; $("waBtn").hidden = true; say("Preparing your video. This can take a minute...");
+  try {
+    const r = await api("/api/download?url=" + encodeURIComponent(current.url) + "&res=" + current.res);
+    if(!r.ok){ let m="Download failed."; try{ m=(await r.json()).error||m; }catch{} throw new Error(m); }
+    const blob = await r.blob();
+    const name = current.title.replace(/[\\/:*?"<>|]+/g, "").slice(0,80) + " " + current.res + "p.mp4";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    lastFile = new File([blob], name, { type:"video/mp4" });
+    $("waBtn").hidden = false;
+    say("Done. Check your Downloads.");
+  } catch(e){ say(e.message, true); }
+  btn.disabled = false;
+};
+
+/* ---------- WhatsApp share ---------- */
+$("waBtn").onclick = async () => {
+  try {
+    if(lastFile && navigator.canShare && navigator.canShare({ files:[lastFile] })){
+      await navigator.share({ files:[lastFile], title: current.title });
+    } else {
+      window.open("https://wa.me/?text=" + encodeURIComponent(current.title + " " + current.url), "_blank");
+    }
+  } catch {}
+};
+</script>
+</body>
+</html>
